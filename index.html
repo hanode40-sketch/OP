@@ -326,10 +326,22 @@ function renderLog(){
       <div class="score" style="color:${scoreColor(x.total)}">${x.total}<span style="font-size:13px;color:var(--muted)">/100</span></div></div>
       <div class="chips">${x.scores.map((s,i)=>`<span title="${esc(CRITERIA[LANG][i])}">${i+1}: <b style="color:${LEVEL_COLORS[s]||'inherit'}">${s}</b></span>`).join('')}</div>
       ${x.notes?`<p style="font-size:13.5px;margin:8px 0 0">${esc(x.notes)}</p>`:''}
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">${x.photo?`<a class="btn sm" href="${esc(x.photo)}" target="_blank" rel="noopener">📷 ${t.photoLink}</a>`:''}${canDelete?`<button class="btn sm bad" data-del="${esc(x.id)}">${t.del}</button>`:''}</div></div>`).join('')
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">${x.photo?`<button class="btn sm" data-ph="${esc(x.id)}">📷 ${t.photoLink}</button>`:''}${canDelete?`<button class="btn sm bad" data-del="${esc(x.id)}">${t.del}</button>`:''}</div></div>`).join('')
     :`<div class="empty">${t.empty}</div>`;
 }
-$('log-list').addEventListener('click',async e=>{ const b=e.target.closest('[data-del]'); if(!b) return; const x=LOG.find(r=>r.id===b.dataset.del);
+/* صورة السائق: تنقرأ من السكربت بعد التحقق من الصلاحية (الملف في Drive يبقى خاص) */
+const PHC={};
+async function showPhoto(id,b){ let src=PHC[id];
+  if(!src){ if(b){ b.disabled=true; b.dataset.t=b.textContent; b.textContent='⏳'; }
+    const r=await apiGet('action=photo&id='+encodeURIComponent(id));
+    if(b){ b.disabled=false; b.textContent=b.dataset.t; }
+    if(!r.ok||!r.b64) return toast(r.error==='bad_action'?(LANG==='en'?'Update the evaluation Apps Script first':'لازم يتحدّث كود Apps Script للتقييم أول'):errText(r),true);
+    src=PHC[id]='data:'+(r.mime||'image/jpeg')+';base64,'+r.b64; }
+  const o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+  o.innerHTML=`<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)"><button style="position:absolute;top:14px;inset-inline-end:14px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;cursor:pointer">✕</button>`;
+  const close=()=>{ o.remove(); document.removeEventListener('keydown',k); }, k=e=>{ if(e.key==='Escape') close(); };
+  o.onclick=close; document.addEventListener('keydown',k); document.body.appendChild(o); }
+$('log-list').addEventListener('click',async e=>{ const ph=e.target.closest('[data-ph]'); if(ph) return showPhoto(ph.dataset.ph,ph); const b=e.target.closest('[data-del]'); if(!b) return; const x=LOG.find(r=>r.id===b.dataset.del);
   if(!confirm(T[LANG].confirmDel(x?x.name:''))) return; b.disabled=true;
   const r=await apiPost({action:'delete',id:b.dataset.del}); if(!r.ok){ b.disabled=false; return toast(errText(r),true); }
   LOG=LOG.filter(y=>y.id!==b.dataset.del); renderLog(); toast(T[LANG].deleted); });
@@ -339,7 +351,7 @@ $('export').onclick=async()=>{
   ws.columns=[{header:x.date,width:17},{header:x.name,width:28},{header:x.iqama,width:13},{header:x.emp,width:12},{header:x.nat,width:12},{header:x.garage,width:16},{header:x.by,width:20},{header:x.trip,width:12},{header:x.route,width:28}]
     .concat(CRITERIA[LANG].map((c,i)=>({header:c+' ('+WEIGHTS[i]+')',width:16}))).concat([{header:x.total,width:11},{header:x.notes,width:30},{header:x.photo,width:14}]);
   ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}}; ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F2D4D'}};
-  L.forEach(r=>{ const row=ws.addRow([r.date,r.name,r.iqama,r.empId,r.nat,r.garage,r.by,r.trip,r.route].concat(r.scores).concat([r.total,r.notes,r.photo?{text:x.photo,hyperlink:r.photo}:''])); });
+  L.forEach(r=>{ const row=ws.addRow([r.date,r.name,r.iqama,r.empId,r.nat,r.garage,r.by,r.trip,r.route].concat(r.scores).concat([r.total,r.notes,r.photo?'✓':''])); });
   const buf=await wb.xlsx.writeBuffer(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf])); a.download='driver_evaluations_'+LOG_MONTH+'.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 };
 
