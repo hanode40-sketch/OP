@@ -111,7 +111,7 @@
     <h1 data-t="title">تقييم السائقين</h1>
     <p id="hello"></p>
   </div>
-  <div class="tabs"><button id="tab-form" class="on" data-t="tabForm"></button><button id="tab-log" data-t="tabLog"></button></div>
+  <div class="tabs"><button id="tab-form" class="on nw-w" data-t="tabForm"></button><button id="tab-log" data-t="tabLog"></button></div>
 
   <!-- ===== تقييم جديد ===== -->
   <div id="view-form">
@@ -315,7 +315,7 @@ async function loadLog(){
   $('log-list').innerHTML=`<div class="empty">${T[LANG].loading}</div>`; $('log-stat').textContent='';
   const r=await apiGet('action=list&month='+encodeURIComponent(LOG_MONTH));
   if(!r.ok){ $('log-list').innerHTML=`<div class="empty">${esc(errText(r))}</div>`; return; }
-  LOG=r.records; canDelete=r.canDelete; renderLog();
+  LOG=r.records; canDelete=r.canDelete&&(!window.NWAuth||!NWAuth.canDelete||NWAuth.canDelete()); renderLog();
 }
 function filtered(){ const q=$('log-q').value.trim().toLowerCase(); return (LOG||[]).filter(x=>!q||[x.name,x.iqama,x.by,x.trip].join(' ').toLowerCase().includes(q)); }
 function renderLog(){
@@ -369,7 +369,8 @@ applyLang();
     window.dispatchEvent(new Event('nw-route')); }
   var _tab=window.tab;
   if(typeof _tab==='function') window.tab=function(n){ _tab(n); setLogHash(n==='log'); };
-  function go(){ if(location.hash==='#log') window.tab('log'); }
+  // صلاحية «عرض»: ما فيه تقييم جديد — يفتح السجل مباشرة
+  function go(){ if(location.hash==='#log'||document.documentElement.classList.contains('nw-ro')) window.tab('log'); }
   window.addEventListener('hashchange',go);
   setTimeout(go,300);
 })();
