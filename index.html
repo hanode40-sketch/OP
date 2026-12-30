@@ -236,7 +236,9 @@ function buildGarages(){
   if(prev&&[...sel.options].some(o=>o.value===prev)) sel.value=prev;
   sel.disabled=list.length===1;
 }
-function setHello(){ const m=me(); $('evaluator').value=m.name||''; $('hello').textContent=m.name?T[LANG].hello(m.name,(m.garages||[]).join('، ')):''; }
+const GAR_EN={'الشميسي':'Shumaysi','المدينة':'Madinah','تبوك':'Tabuk','الرياض':'Riyadh','جازان':'Jazan','خميس مشيط':'Khamis Mushait','البشائر':'Al Bashayer','بريدة':'Buraydah','حائل':'Hail'};
+const garName=g=>LANG==='en'?(GAR_EN[g]||g):g;
+function setHello(){ const m=me(); $('evaluator').value=m.name||''; $('hello').textContent=m.name?T[LANG].hello(m.name,(m.garages||[]).map(garName).join(LANG==='en'?', ':'، ')):''; }
 
 /* ---------- السائق ---------- */
 function fillDriver(r){
